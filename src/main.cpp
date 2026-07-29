@@ -1,36 +1,62 @@
 #include <iostream>
+#include <chrono>
+#include <vector>
 #include "DataLoader.h"
 #include "ChainingHashMap.h"
 #include "LinearProbingHashMap.h"
 
-int main() {
-    // load AAPL data
-    auto records = loadCSV("../data/AAPL.csv", "AAPL");
-    std::cout << "Loaded " << records.size() << " records" << std::endl;
+using namespace std::chrono;
 
-    // insert into both hash maps
+void runBenchmark(std::vector<StockRecord>& records, int n) {
+    // trim to n records
+    std::vector<StockRecord> subset(records.begin(), records.begin() + n);
+
+    // --- BUILD ---
+    auto t1 = high_resolution_clock::now();
     ChainingHashMap chaining;
+    for (const auto& r : subset)
+        chaining.insert(r.ticker + "|" + r.date, r.close);
+    auto t2 = high_resolution_clock::now();
+
+    auto t3 = high_resolution_clock::now();
     LinearProbingHashMap linear;
+    for (const auto& r : subset)
+        linear.insert(r.ticker + "|" + r.date, r.close);
+    auto t4 = high_resolution_clock::now();
 
-    for (const auto& r : records) {
-        std::string key = r.ticker + "|" + r.date;
-        chaining.insert(key, r.close);
-        linear.insert(key, r.close);
+    double chainBuild = duration<double, std::micro>(t2 - t1).count();
+    double linearBuild = duration<double, std::micro>(t4 - t3).count();
+
+    // --- LOOKUP ---
+    std::string testKey = subset[n/2].ticker + "|" + subset[n/2].date;
+
+    auto t5 = high_resolution_clock::now();
+    for (int i = 0; i < 1000; i++) chaining.get(testKey);
+    auto t6 = high_resolution_clock::now();
+
+    auto t7 = high_resolution_clock::now();
+    for (int i = 0; i < 1000; i++) linear.get(testKey);
+    auto t8 = high_resolution_clock::now();
+
+    double chainLookup = duration<double, std::micro>(t6 - t5).count() / 1000;
+    double linearLookup = duration<double, std::micro>(t8 - t7).count() / 1000;
+
+    std::cout << "n=" << n
+              << " | Chain build: " << chainBuild << "us"
+              << " | Linear build: " << linearBuild << "us"
+              << " | Chain lookup: " << chainLookup << "us"
+              << " | Linear lookup: " << linearLookup << "us"
+              << std::endl;
+}
+
+int main() {
+    auto records = loadCSV("../data/AAPL.csv", "AAPL");
+    std::cout << "Loaded " << records.size() << " records\n" << std::endl;
+
+    std::vector<int> sizes = {1000, 2500, 5000, 7500, 9909};
+    for (int n : sizes) {
+        runBenchmark(records, n);
     }
-
-    std::cout << "\n--- Chaining HashMap ---" << std::endl;
-    std::cout << "Size: " << chaining.getSize() << std::endl;
-    std::cout << "Load factor: " << chaining.loadFactor() << std::endl;
-
-    std::cout << "\n--- Linear Probing HashMap ---" << std::endl;
-    std::cout << "Size: " << linear.getSize() << std::endl;
-    std::cout << "Load factor: " << linear.loadFactor() << std::endl;
-
-    // test lookup on both
-    std::string testKey = "AAPL|1980-12-12";
-    std::cout << "\n--- Lookup: " << testKey << " ---" << std::endl;
-    std::cout << "Chaining: " << chaining.get(testKey) << std::endl;
-    std::cout << "Linear:   " << linear.get(testKey) << std::endl;
 
     return 0;
 }
