@@ -1,0 +1,13 @@
+//
+// Created by Daria on 7/29/2026.
+//
+
+#ifndef STOCKRANGE_GROUP7_CHAININGHASHMAP_H
+#define STOCKRANGE_GROUP7_CHAININGHASHMAP_H
+
+
+class ChainingHashMap {
+};
+
+
+#endif //STOCKRANGE_GROUP7_CHAININGHASHMAP_H
