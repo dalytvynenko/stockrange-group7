@@ -11,7 +11,7 @@ void runBenchmark(std::vector<StockRecord>& records, int n) {
     // trim to n records
     std::vector<StockRecord> subset(records.begin(), records.begin() + n);
 
-    // --- BUILD ---
+    // build
     auto t1 = high_resolution_clock::now();
     ChainingHashMap chaining;
     for (const auto& r : subset)
@@ -27,7 +27,7 @@ void runBenchmark(std::vector<StockRecord>& records, int n) {
     double chainBuild = duration<double, std::micro>(t2 - t1).count();
     double linearBuild = duration<double, std::micro>(t4 - t3).count();
 
-    // --- LOOKUP ---
+    // look up
     std::string testKey = subset[n/2].ticker + "|" + subset[n/2].date;
 
     auto t5 = high_resolution_clock::now();

@@ -1,7 +1,3 @@
-//
-// Created by Daria on 7/29/2026.
-//
-
 #pragma once
 #include <string>
 #include <vector>
